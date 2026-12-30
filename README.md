@@ -1,4 +1,4 @@
-# Session Groups for OpenCode
+# Session Folders for OpenCode
 
 A terminal plugin for OpenCode 2 that sorts your sessions into groups, across projects.
 
@@ -9,14 +9,14 @@ Needs OpenCode 2.2.2 or newer. This is a terminal plugin, so it goes in `cli.jso
 1. Clone this repository into your OpenCode config folder (on Windows, `~` is `%USERPROFILE%`):
 
    ```sh
-   git clone https://github.com/ChessEmulator94/opencode-tui-session-groups.git ~/.config/opencode/local-plugins/opencode-tui-session-groups
+   git clone https://github.com/ChessEmulator94/opencode-session-folders.git ~/.config/opencode/local-plugins/opencode-session-folders
    ```
 
 2. Add it to the `plugins` array in `~/.config/opencode/cli.json`:
 
    ```jsonc
    {
-     "plugins": ["./local-plugins/opencode-tui-session-groups"]
+     "plugins": ["./local-plugins/opencode-session-folders"]
    }
    ```
 

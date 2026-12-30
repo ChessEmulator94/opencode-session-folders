@@ -1,11 +1,11 @@
 {
-  "name": "opencode-tui-session-groups",
+  "name": "opencode-session-folders",
   "version": "0.2.0",
-  "description": "Group, search and bulk-manage sessions in the OpenCode terminal UI",
+  "description": "Organize OpenCode terminal sessions into groups you can search across all your projects.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ChessEmulator94/opencode-tui-session-groups.git"
+    "url": "git+https://github.com/ChessEmulator94/opencode-session-folders.git"
   },
   "keywords": [
     "opencode",
