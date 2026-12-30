@@ -2,6 +2,8 @@
 
 A terminal plugin for OpenCode 2 that sorts your sessions into groups, across projects.
 
+![Searching for a session, moving it into a group with Alt+G, and opening that group](docs/demo.gif)
+
 ## Install
 
 Needs OpenCode 2.2.2 or newer. This is a terminal plugin, so it goes in `cli.json`, not `opencode.json`.
