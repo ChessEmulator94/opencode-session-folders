@@ -1,6 +1,6 @@
 {
   "name": "opencode-tui-session-groups",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Group, search and bulk-manage sessions in the OpenCode terminal UI",
   "license": "MIT",
   "repository": {
@@ -21,8 +21,25 @@
     "@opencode/plugin": "latest"
   },
   "peerDependencies": {
-    "@opentui/core": ">=0.8.0",
-    "@opentui/solid": ">=0.8.0",
-    "solid-js": ">=1.9.0"
+    "@opentui/core": ">=0.7.0",
+    "@opentui/solid": ">=0.7.0",
+    "solid-js": "^1.9.0"
+  },
+  "files": [
+    "*.ts",
+    "*.tsx",
+    "!*.test.ts"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@opencode/theme": "^2.7.0",
+    "@opentui/core": "^0.9.0",
+    "@opentui/solid": "^0.9.0",
+    "solid-js": "^1.9.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
   }
 }

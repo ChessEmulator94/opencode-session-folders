@@ -26,11 +26,13 @@ To disable the plugin, remove that line.
 
 ## Usage
 
-Press **Ctrl+N** or run `/groups`, `/new`, or `/clear` in the OpenCode terminal to browse or search sessions across projects. The plugin replaces the built-in `/new` and the command palette's **New session** action so both open the picker. In the picker, select **New session** to choose a group and name a chat, or run `/regroup` to move the chat you already have open. `/sessions` remains available as usual.
+Press **Ctrl+N** or run `/groups`, `/new`, or `/clear` in the OpenCode terminal to browse or search sessions across projects. The plugin replaces the built-in `/new` and `/clear`, and the command palette's **New session** action, so they all open the picker. In the picker, select **New session** to choose a group and name a chat, or run `/regroup` to move the chat you already have open. `/sessions` remains available as usual.
+
+A new chat started from another chat keeps its agent, model and effort level.
 
 The picker also opens once at startup when the terminal lands on the home screen. It doesn't open over an existing session, and **Esc** dismisses it without creating a chat.
 
-Groups are ordered by their most recently updated session, including **Ungrouped**. Empty groups appear last. Searching filters the list without changing the relative order of matching groups.
+Sessions are listed newest first, and groups are ordered by their most recently updated session, including **Ungrouped**. Empty groups appear last. Searching filters the list without changing the relative order of matching groups.
 
 To delete a group (including an empty one), highlight its heading and press **Alt+D** or click **Delete group** in the footer. After confirmation, any sessions in that group move to **Ungrouped** without losing their chat history. **Ungrouped** itself cannot be deleted.
 
@@ -47,6 +49,10 @@ Highlight a session in the tree. Hold **Shift** and press **↑** or **↓** to 
 ## macOS
 
 The **Alt** shortcuts use the **Option** key. If they do nothing, set your terminal to treat Option as Alt/Meta. You can also click the actions in the footer.
+
+## Development
+
+`npm install`, then `npm test` and `npm run typecheck`. Tests need Node 22.18 or newer.
 
 ## License
 
