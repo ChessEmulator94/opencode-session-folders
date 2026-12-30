@@ -1,10 +1,30 @@
 # Session Groups for OpenCode
 
-Configured from `~/.config/opencode/cli.json` with:
+A terminal plugin for OpenCode 2 that sorts your sessions into groups, across projects.
 
-```jsonc
-"./local-plugins/session-groups"
-```
+## Install
+
+Needs OpenCode 2.2.2 or newer. This is a terminal plugin, so it goes in `cli.json`, not `opencode.json`.
+
+1. Clone this repository into your OpenCode config folder (on Windows, `~` is `%USERPROFILE%`):
+
+   ```sh
+   git clone https://github.com/ChessEmulator94/opencode-tui-session-groups.git ~/.config/opencode/local-plugins/opencode-tui-session-groups
+   ```
+
+2. Add it to the `plugins` array in `~/.config/opencode/cli.json`:
+
+   ```jsonc
+   {
+     "plugins": ["./local-plugins/opencode-tui-session-groups"]
+   }
+   ```
+
+3. Restart OpenCode.
+
+To disable the plugin, remove that line.
+
+## Usage
 
 Press **Ctrl+N** or run `/groups`, `/new`, or `/clear` in the OpenCode terminal to browse or search sessions across projects. The plugin replaces the built-in `/new` and the command palette's **New session** action so both open the picker. In the picker, select **New session** to choose a group and name a chat, or run `/regroup` to move the chat you already have open. `/sessions` remains available as usual.
 
@@ -23,3 +43,11 @@ Highlight a session in the tree. Hold **Shift** and press **↑** or **↓** to 
 - **Ctrl+R** renames one session at a time.
 
 **←/→** toggles the focused group, **Shift+←/→** collapses or expands all, and **Alt+T** toggles last-updated day headings inside each group. Group assignments and the date preference are saved locally; regrouping never changes a session’s worktree.
+
+## macOS
+
+The **Alt** shortcuts use the **Option** key. If they do nothing, set your terminal to treat Option as Alt/Meta. You can also click the actions in the footer.
+
+## License
+
+[MIT](LICENSE)
