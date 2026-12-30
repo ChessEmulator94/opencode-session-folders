@@ -1,0 +1,25 @@
+# Session Groups for OpenCode
+
+Configured from `~/.config/opencode/cli.json` with:
+
+```jsonc
+"./local-plugins/session-groups"
+```
+
+Press **Ctrl+N** or run `/groups`, `/new`, or `/clear` in the OpenCode terminal to browse or search sessions across projects. The plugin replaces the built-in `/new` and the command palette's **New session** action so both open the picker. In the picker, select **New session** to choose a group and name a chat, or run `/regroup` to move the chat you already have open. `/sessions` remains available as usual.
+
+The picker also opens once at startup when the terminal lands on the home screen. It doesn't open over an existing session, and **Esc** dismisses it without creating a chat.
+
+Groups are ordered by their most recently updated session, including **Ungrouped**. Empty groups appear last. Searching filters the list without changing the relative order of matching groups.
+
+To delete a group (including an empty one), highlight its heading and press **Alt+D** or click **Delete group** in the footer. After confirmation, any sessions in that group move to **Ungrouped** without losing their chat history. **Ungrouped** itself cannot be deleted.
+
+## Select several sessions
+
+Highlight a session in the tree. Hold **Shift** and press **↑** or **↓** to extend the selection. Reverse direction to shrink it. Selection skips group headings and never includes sessions hidden by search or a collapsed group. Press **↑** or **↓** without Shift to clear the selection and move normally.
+
+- **Alt+G** moves the selected sessions into the group you choose. Choose **Ungrouped** to remove their assignments instead.
+- **Ctrl+D** opens a confirmation that shows how many sessions will be permanently deleted. For multiple sessions, **Cancel** is selected by default.
+- **Ctrl+R** renames one session at a time.
+
+**←/→** toggles the focused group, **Shift+←/→** collapses or expands all, and **Alt+T** toggles last-updated day headings inside each group. Group assignments and the date preference are saved locally; regrouping never changes a session’s worktree.
