@@ -57,11 +57,12 @@ export function sections(state: State, sessions: readonly Session[], query: stri
   const groups = [...state.groups, { id: ungrouped, name: "Ungrouped" }]
   const buckets = groups.map((group) => ({ group, sessions: [] as Session[], updatedAt: -Infinity }))
   const members = new Map(buckets.map((bucket) => [bucket.group.id, bucket]))
-  for (const session of sessions) {
+  const newestFirst = [...sessions].sort((a, b) => (b.updatedAt ?? -Infinity) - (a.updatedAt ?? -Infinity) || 0)
+  for (const session of newestFirst) {
     const bucket = members.get(state.assignments[session.id]) ?? members.get(ungrouped)!
     bucket.sessions.push(session)
-    if (session.updatedAt !== undefined && session.updatedAt > bucket.updatedAt) bucket.updatedAt = session.updatedAt
   }
+  for (const bucket of buckets) bucket.updatedAt = bucket.sessions[0]?.updatedAt ?? -Infinity
   buckets.sort((a, b) => a.updatedAt === b.updatedAt ? 0 : b.updatedAt - a.updatedAt)
   return buckets.flatMap(({ group, sessions: all }) => {
     if (!search || `${group.name} ${group.repo ?? ""}`.toLowerCase().includes(search)) {

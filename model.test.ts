@@ -85,3 +85,15 @@ test("deleting an empty group frees its name without affecting Ungrouped", () =>
   assert.equal(groupNameError(state, empty.name), undefined)
   assert.deepEqual(sections(state, [], "").map(({ group }) => group.id), [ungrouped])
 })
+
+test("sessions in a group are listed newest first, whatever order they load in", () => {
+  const sessions = [
+    { id: "old", title: "Old", repo: "repo", updatedAt: 10 },
+    { id: "unknown", title: "Unknown", repo: "repo" },
+    { id: "new", title: "New", repo: "repo", updatedAt: 30 },
+    { id: "middle", title: "Middle", repo: "repo", updatedAt: 20 },
+  ]
+  const [group] = sections({ groups: [], assignments: {} }, sessions, "")
+  assert.deepEqual(group.sessions.map(({ id }) => id), ["new", "middle", "old", "unknown"])
+  assert.equal(sessions[0].id, "old")
+})

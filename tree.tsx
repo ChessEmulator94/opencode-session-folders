@@ -1,9 +1,10 @@
 /** @jsxImportSource @opentui/solid */
 import type { Context } from "@opencode/plugin/tui/context"
-import type { BoxRenderable, InputRenderable, ScrollBoxRenderable } from "@opentui/core"
+import type { BoxRenderable, InputRenderable, MouseEvent } from "@opentui/core"
 import { useKeyboard, useTerminalDimensions } from "@opentui/solid"
 import { batch, createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
 import { byUpdatedDay, sections, ungrouped, type Group, type Session, type State } from "./model.ts"
+import type { SessionList } from "./sessions.ts"
 
 type SelectableRow =
   | { kind: "new"; key: "new"; title: string }
@@ -15,42 +16,50 @@ type Row = SelectableRow | { kind: "date"; key: string; title: string }
 type Focus = "search" | "tree" | "expand" | "collapse" | "dates"
 const isSession = (row: Row): row is Extract<Row, { kind: "session" }> => row.kind === "session"
 export type SessionAction = "regroup" | "rename" | "delete"
+/** What to restore when the picker reopens after one of its actions. */
+export type View = { query: string; selected: string; next?: string; focus: Focus; collapsed: ReadonlySet<string> }
+export const createView = (): View => ({ query: "", selected: "new", focus: "search", collapsed: new Set() })
+
+const wheelRows = 3
 const focusOrder: Focus[] = ["search", "expand", "collapse", "dates", "tree"]
 
 export function GroupTree(props: {
   context: Context
   state: State
-  expanded: Set<string>
-  query: string
-  load: (signal: AbortSignal) => Promise<Session[]>
+  sessions: SessionList
+  expanded: () => ReadonlySet<string>
+  setExpanded: (expanded: ReadonlySet<string>) => void
+  view: View
   open: (id: string) => void
-  create: (group: Group | undefined, query: string) => void
-  manage: (action: SessionAction, sessions: readonly Session[], query: string) => void
-  deleteGroup: (group: Group, query: string) => void
+  create: (group: Group | undefined) => void
+  manage: (action: SessionAction, sessions: readonly Session[]) => void
+  deleteGroup: (group: Group) => void
   toggleDates: () => void
 }) {
   const { context } = props
   const theme = () => context.theme
   const dimensions = useTerminalDimensions()
   const maxRows = () => Math.min(20, Math.max(2, dimensions().height - 15))
-  const [query, setQuery] = createSignal(props.query)
-  const [sessions, setSessions] = createSignal<Session[]>([])
-  const [status, setStatus] = createSignal<"loading" | "failed" | "ready">("loading")
+  const { view } = props
+  const { list: sessions, status } = props.sessions
+  const initialQuery = view.query
+  // Where to go if the highlighted session was deleted.
+  const [fallback, setFallback] = createSignal(view.next)
+  const [query, setQuery] = createSignal(view.query)
   const [focus, setFocus] = createSignal<Focus>("search")
-  const [selected, setSelected] = createSignal("new")
+  const [selected, setSelected] = createSignal(view.selected)
   const [range, setRange] = createSignal<{ anchor: string; keys: Set<string> }>()
-  const [expanded, setExpanded] = createSignal(new Set(props.expanded))
-  const [searchCollapsed, setSearchCollapsed] = createSignal(new Set<string>())
+  const [searchCollapsed, setSearchCollapsed] = createSignal(view.collapsed)
+  const [top, setTop] = createSignal(0)
   const matches = createMemo(() => sections(props.state, sessions(), query()))
   let input: InputRenderable | undefined
-  let scroll: ScrollBoxRenderable | undefined
   const targets: Partial<Record<Exclude<Focus, "search">, BoxRenderable>> = {}
 
   const rows = createMemo(() => {
     const filtering = Boolean(query().trim())
     const result: Row[] = filtering ? [] : [{ kind: "new", key: "new", title: "+ New session" }]
     for (const { group, sessions } of matches()) {
-      const open = filtering ? !searchCollapsed().has(group.id) : expanded().has(group.id)
+      const open = filtering ? !searchCollapsed().has(group.id) : props.expanded().has(group.id)
       const count = `${sessions.length} ${sessions.length === 1 ? "session" : "sessions"}`
       result.push({ kind: "group", key: group.id, title: group.name, detail: group.repo ? `${group.repo} · ${count}` : count, open, group })
       if (!open) continue
@@ -70,7 +79,8 @@ export function GroupTree(props: {
   const selectable = createMemo(() => rows().filter((row): row is SelectableRow => row.kind !== "date"))
   const active = createMemo(() => {
     const list = selectable()
-    return list.find((row) => row.key === selected()) ?? (query().trim() ? list.find((row) => row.kind === "session") : undefined) ?? list[0]
+    const find = (key?: string) => list.find((row) => row.key === key)
+    return find(selected()) ?? find(fallback()) ?? (query().trim() ? list.find((row) => row.kind === "session") : undefined) ?? list[0]
   })
   const deletableGroup = () => {
     const row = active()
@@ -80,6 +90,15 @@ export function GroupTree(props: {
     const keys = range()?.keys
     return keys ? rows().filter(isSession).filter((row) => keys.has(row.key)) : []
   })
+  // Only the rows on screen are rendered, so long lists stay quick.
+  const firstRow = () => Math.max(0, Math.min(top(), rows().length - maxRows()))
+  const visibleRows = createMemo(() => rows().slice(firstRow(), firstRow() + maxRows()))
+  const thumb = () => {
+    const [total, height] = [rows().length, maxRows()]
+    if (total <= height) return
+    const size = Math.max(1, Math.round((height * height) / total))
+    return { size, top: Math.round((firstRow() / (total - height)) * (height - size)) }
+  }
 
   function focusOn(target: Focus) {
     const renderable = target === "search" ? input : targets[target]
@@ -96,8 +115,9 @@ export function GroupTree(props: {
       for (const id of ids) open ? next.delete(id) : next.add(id)
       setSearchCollapsed(next)
     } else {
-      for (const id of ids) open ? props.expanded.add(id) : props.expanded.delete(id)
-      setExpanded(new Set(props.expanded))
+      const next = new Set(props.expanded())
+      for (const id of ids) open ? next.add(id) : next.delete(id)
+      props.setExpanded(next)
     }
     if (old && "parent" in old && !open && ids.includes(old.parent)) setSelected(old.parent)
   }
@@ -160,11 +180,27 @@ export function GroupTree(props: {
     } else if (!right && "parent" in row) setSelected(row.parent)
   }
 
+  /** Remembers the picker as it is now, to restore after an action that replaces it with another dialog. */
+  function saveView() {
+    const list = selectable()
+    const row = active()
+    const marked = range()?.keys ?? new Set(row && [row.key])
+    const index = row ? list.indexOf(row) : -1
+    const isLeft = (entry: SelectableRow) => entry.kind === "session" && !marked.has(entry.key)
+    const next = list.slice(index + 1).find(isLeft) ?? list.slice(0, Math.max(0, index)).findLast(isLeft)
+    Object.assign(view, { query: query(), selected: row?.key ?? "new", next: next?.key, focus: focus(), collapsed: searchCollapsed() })
+  }
+
+  function create(group?: Group) {
+    saveView()
+    props.create(group)
+  }
+
   function choose(row = active()) {
     if (!row) return
     switch (row.kind) {
-      case "new": return props.create(undefined, query())
-      case "start": return props.create(row.group, query())
+      case "new": return create()
+      case "start": return create(row.group)
       case "session": return props.open(row.session.id)
       case "group": return updateOpen([row.key], !row.open)
     }
@@ -179,13 +215,15 @@ export function GroupTree(props: {
     const row = active()
     const sessions = range() ? selectedRows().map((entry) => entry.session) : row?.kind === "session" ? [row.session] : []
     if (!sessions.length) return false
-    props.manage(action, sessions, query())
+    saveView()
+    props.manage(action, sessions)
   }
 
   function deleteGroup(): false | void {
     const group = deletableGroup()
     if (!group) return false
-    props.deleteGroup(group, query())
+    saveView()
+    props.deleteGroup(group)
   }
 
   function activateControl(target: "expand" | "collapse" | "dates") {
@@ -231,28 +269,28 @@ export function GroupTree(props: {
     input?.insertText(text)
   })
 
+  function onWheel(event: MouseEvent) {
+    const direction = event.scroll?.direction
+    if (direction !== "up" && direction !== "down") return
+    setTop(Math.max(0, Math.min(firstRow() + (direction === "up" ? -wheelRows : wheelRows), rows().length - maxRows())))
+  }
+
   onMount(() => {
-    const timer = setTimeout(() => focusOn("search"), 1)
+    const timer = setTimeout(() => focusOn(view.focus), 1)
     const controller = new AbortController()
-    void props.load(controller.signal).then((list) => {
-      if (controller.signal.aborted) return
-      setSessions(list)
-      setStatus("ready")
-    }, () => {
-      if (!controller.signal.aborted) setStatus("failed")
-    })
+    void props.sessions.refresh(controller.signal)
     onCleanup(() => {
       clearTimeout(timer)
       controller.abort()
     })
   })
 
+  // Keep the highlighted row in sight when it moves or the list around it changes.
   createEffect(() => {
     const index = rows().indexOf(active()!)
-    const capacity = Math.min(maxRows(), scroll?.viewport.height || maxRows())
-    if (!scroll || scroll.isDestroyed || index < 0) return
-    if (index < scroll.scrollTop) scroll.scrollTop = index
-    else if (index >= scroll.scrollTop + capacity) scroll.scrollTop = index - capacity + 1
+    const height = maxRows()
+    if (index < 0) return
+    setTop((current) => Math.max(index - height + 1, Math.min(current, index)))
   })
 
   const action = (target: "expand" | "collapse" | "dates", title: () => string) => (
@@ -280,7 +318,7 @@ export function GroupTree(props: {
       </box>
       <input
         ref={(value) => { input = value }}
-        value={props.query}
+        value={initialQuery}
         placeholder="Search groups or sessions"
         placeholderColor={theme().text.muted}
         textColor={theme().text.formfield.base}
@@ -292,6 +330,7 @@ export function GroupTree(props: {
           setQuery(value)
           setSearchCollapsed(new Set<string>())
           setRange(undefined)
+          setFallback(undefined)
           setSelected(value.trim() ? "" : "new")
         })}
       />
@@ -303,9 +342,9 @@ export function GroupTree(props: {
           {action("dates", () => props.state.showDates ? "Dates: on" : "Dates: off")}
         </box>
       </box>
-      <box ref={(value) => { targets.tree = value }} focusable flexDirection="column">
-        <scrollbox ref={(value) => { scroll = value }} maxHeight={maxRows()} scrollX={false} scrollY>
-          <For each={rows()}>{(row) => {
+      <box ref={(value) => { targets.tree = value }} focusable flexDirection="row" onMouseScroll={onWheel}>
+        <box flexDirection="column" flexGrow={1} flexShrink={1} minWidth={0}>
+          <For each={visibleRows()}>{(row) => {
             if (row.kind === "date") return (
               <box height={1} flexShrink={0} paddingLeft={5}>
                 <text fg={theme().hue.accent[200]} wrapMode="none" truncate><strong>{row.title}</strong></text>
@@ -340,7 +379,12 @@ export function GroupTree(props: {
               </box>
             )
           }}</For>
-        </scrollbox>
+        </box>
+        <Show when={thumb()}>{(bar) => (
+          <box width={1} flexShrink={0} paddingTop={bar().top}>
+            <box height={bar().size} backgroundColor={theme().text.muted} />
+          </box>
+        )}</Show>
       </box>
       <Show when={status() !== "ready" || rows().length === 0}>
         <text fg={theme().text.muted}>
